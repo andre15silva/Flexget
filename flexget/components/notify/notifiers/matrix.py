@@ -182,6 +182,20 @@ class MatrixNotifier:
                     config['server'],
                     config['user'],
                 )
+        else:
+            # Verify the access token is still valid by resolving the caller's
+            # identity.  An expired or revoked token is caught here (via the
+            # retry loop in main()) instead of producing a confusing RoomSendError.
+            from nio import WhoamiError
+
+            whoami = await client.whoami()
+            if isinstance(whoami, WhoamiError):
+                logger.warning(
+                    'Access token may be invalid (whoami returned {}); '
+                    'will retry with fresh login if possible.',
+                    whoami,
+                )
+                raise PotentialCacheError('Access token rejected by homeserver')
                 raise PotentialCacheError('Login failed')
 
     async def get_room_id(self, config, client) -> str:

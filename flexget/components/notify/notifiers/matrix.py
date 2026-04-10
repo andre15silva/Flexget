@@ -11,8 +11,12 @@ from flexget.event import event
 from flexget.plugin import PluginError
 from flexget.utils.simple_persistence import SimplePersistence
 
-with contextlib.suppress(ImportError):
+try:
     from nio import AsyncClient, JoinError, LoginResponse, RoomSendError, UploadError
+
+    _NIO_AVAILABLE = True
+except ImportError:
+    _NIO_AVAILABLE = False
 
 with contextlib.suppress(ImportError):
     import aiofiles
@@ -261,6 +265,11 @@ class MatrixNotifier:
         logger.success('Image sent successfully, event ID: {}', response.event_id)
 
     async def main(self, message, config):
+        if not _NIO_AVAILABLE:
+            raise PluginError(
+                "The matrix-nio package is required for the Matrix notifier. "
+                "Install it with: pip install flexget[matrix]"
+            )
         client = AsyncClient(config['server'])
         try:
             for attempt in range(2):
